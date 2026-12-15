@@ -50,8 +50,8 @@ const baseGames: Game[] = [
     id: 'curveball',
     name: 'Curve Ball',
     text: {
-      en: '3D paddle game in a tunnel. Bend the ball, read the rebound.',
-      de: '3D-Paddle-Spiel im Tunnel. Biege den Ball, lies den Rückprall.',
+      en: 'First-person paddle duels in a tunnel. Put spin on the ball and outplay every rebound.',
+      de: 'Paddle-Duelle aus der Ich-Perspektive im Tunnel. Gib dem Ball Effet und überliste jeden Rückprall.',
     },
     ...site('curveball'),
     image: {
@@ -69,7 +69,7 @@ const baseGames: Game[] = [
   {
     // R4: no approved sentence yet, no image.
     id: 'circuit-breaker',
-    name: 'Circuit Breaker - Overload',
+    name: 'Circuit Breaker – Overload',
     text: { en: 'Early prototype. Work in progress.', de: 'Früher Prototyp. In Arbeit.' },
     ...site('circuit-breaker'),
     wip: true,

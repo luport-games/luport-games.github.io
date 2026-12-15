@@ -59,9 +59,9 @@ test('shared css and js are served from public/ (byte copies of the shell used o
 });
 
 // ---------- cards ----------
-test('cards: Slow Giant, Curve Ball, Circuit Breaker - Overload, Block Shots, Bouncing Balls, in this order', () => {
+test('cards: Slow Giant, Curve Ball, Circuit Breaker – Overload, Block Shots, Bouncing Balls, in this order', () => {
   assert.deepEqual(projects.map((p) => p.id), IDS);
-  assert.deepEqual(projects.map((p) => p.name), ['The Slow Giant', 'Curve Ball', 'Circuit Breaker - Overload', 'Block Shots', 'Bouncing Balls']);
+  assert.deepEqual(projects.map((p) => p.name), ['The Slow Giant', 'Curve Ball', 'Circuit Breaker – Overload', 'Block Shots', 'Bouncing Balls']);
 });
 
 test('every card opens its page in the frame: same-origin path per language', () => {
@@ -76,8 +76,8 @@ test('short texts: Slow Giant core sentence, Curve Ball, Circuit Breaker WIP (un
   const t = Object.fromEntries(projects.map((p) => [p.id, p.desc]));
   assert.equal(t['slow-giant'].en, 'A wordless puzzle adventure about befriending a dying giant who carries the last city of the world on its back.');
   assert.equal(t['slow-giant'].de, 'Ein wortloses Rätsel-Abenteuer über die Freundschaft zu einem sterbenden Riesen, auf dessen Rücken die letzte Stadt der Welt lebt.');
-  assert.equal(t.curveball.en, '3D paddle game in a tunnel. Bend the ball, read the rebound.');
-  assert.equal(t.curveball.de, '3D-Paddle-Spiel im Tunnel. Biege den Ball, lies den Rückprall.');
+  assert.equal(t.curveball.en, 'First-person paddle duels in a tunnel. Put spin on the ball and outplay every rebound.');
+  assert.equal(t.curveball.de, 'Paddle-Duelle aus der Ich-Perspektive im Tunnel. Gib dem Ball Effet und überliste jeden Rückprall.');
   assert.equal(t['circuit-breaker'].en, 'Early prototype. Work in progress.');
   assert.equal(t['circuit-breaker'].de, 'Früher Prototyp. In Arbeit.');
   assert.ok(t['block-shots'].en.startsWith('A PICO-8 block breaker: aim, fire a volley of balls and break numbered blocks before they reach the deadline.'));
