@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="Bouncing Balls — AI-generated Python game">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="80%">
+      <stop offset="0%" stop-color="#120a1e"/>
+      <stop offset="55%" stop-color="#0a0710"/>
+      <stop offset="100%" stop-color="#04060a"/>
+    </radialGradient>
+    <radialGradient id="bloom" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#a96bff" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#a96bff" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#a96bff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="480" height="270" fill="url(#bg)"/>
+  <rect width="480" height="270" fill="url(#bloom)"/>
+
+  <!-- faint grid -->
+  <g stroke="#a96bff" stroke-opacity="0.06" stroke-width="1">
+    <path d="M0 45H480M0 90H480M0 135H480M0 180H480M0 225H480"/>
+    <path d="M48 0V270M96 0V270M144 0V270M192 0V270M240 0V270M288 0V270M336 0V270M384 0V270M432 0V270"/>
+  </g>
+
+  <!-- enclosing box -->
+  <rect x="92" y="58" width="296" height="166" rx="10" fill="none" stroke="#a96bff" stroke-opacity="0.4" stroke-width="2"/>
+
+  <!-- motion trails -->
+  <g stroke-linecap="round" fill="none" stroke-opacity="0.28">
+    <path d="M140 96 L196 150 L150 200" stroke="#a96bff" stroke-width="2"/>
+    <path d="M330 90 L270 140 L320 196" stroke="#c9a3ff" stroke-width="2"/>
+    <path d="M210 100 L250 130 L222 188" stroke="#a96bff" stroke-width="2"/>
+  </g>
+
+  <!-- balls -->
+  <g filter="url(#glow)">
+    <circle cx="150" cy="200" r="13" fill="#a96bff"/>
+    <circle cx="320" cy="196" r="11" fill="#c9a3ff"/>
+    <circle cx="222" cy="188" r="9" fill="#a96bff"/>
+    <circle cx="276" cy="110" r="8" fill="#d9c2ff"/>
+    <circle cx="168" cy="120" r="7" fill="#c9a3ff"/>
+    <circle cx="350" cy="150" r="6" fill="#a96bff"/>
+  </g>
+
+  <!-- labels -->
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="24" y="40" fill="#a96bff" font-size="11" letter-spacing="4" opacity="0.85">SELF-PLAYING · PYTHON</text>
+    <text x="284" y="250" fill="#4a5562" font-size="10" letter-spacing="2">// 100% ai-generated</text>
+  </g>
+</svg>

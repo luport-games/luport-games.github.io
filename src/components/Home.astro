@@ -1,0 +1,144 @@
+---
+import Base from '@luport/site-kit/Base.astro';
+import { type Lang } from '@luport/site-kit/i18n';
+import { theme, siteCss } from '../theme.ts';
+import { getGames } from '../data/games.ts';
+import { fetchLatest } from '../lib/feeds.ts';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const t = {
+  en: {
+    title: 'Luport Games',
+    description: 'Luport Games: The Slow Giant, Curve Ball, Circuit Breaker - Overload, Block Shots and Bouncing Balls.',
+    intro: 'Small games, made one step at a time. Pick one to read its devlog.',
+    visit: 'Visit the site',
+    view: 'View',
+    latest: 'Latest devlog posts',
+    home: 'Luport Games, to luport.de',
+  },
+  de: {
+    title: 'Luport Games',
+    description: 'Luport Games: The Slow Giant, Curve Ball, Circuit Breaker - Overload, Block Shots und Bouncing Balls.',
+    intro: 'Kleine Spiele, Schritt für Schritt gebaut. Wähle eines und lies sein Devlog.',
+    visit: 'Zur Webseite',
+    view: 'Ansehen',
+    latest: 'Neueste Devlog-Beiträge',
+    home: 'Luport Games, zu luport.de',
+  },
+}[lang];
+
+/** "#rrggbb" to "rgba(r,g,b,a)" for the per-card accent tints */
+const hexA = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+const games = await Promise.all(
+  getGames().map(async (g) => ({ g, items: g.feed ? await fetchLatest(g.feed[lang], 3) : [] })),
+);
+const fmt = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+---
+<Base lang={lang} title={t.title} description={t.description} altPath={lang === 'en' ? '/de/' : '/'} theme={theme}>
+  <style slot="head" set:html={siteCss}></style>
+  <div class="bg" aria-hidden="true">
+    <div class="cosmos"></div>
+    <div class="grid"></div>
+    <div class="nebula"></div>
+    <div class="glow"></div>
+    <canvas id="synapse" aria-hidden="true"></canvas>
+    <div class="grain"></div>
+  </div>
+  <div class="brandbar">
+    <a class="brand" href="https://luport.de/" aria-label={t.home}><span class="dot" aria-hidden="true"></span> Luport Games</a>
+  </div>
+  <div class="lede">
+    <h1>Luport <span class="accent">Games</span></h1>
+    <p>{t.intro}</p>
+  </div>
+  <div class="cards">
+    {games.map(({ g, items }) => (
+      <article
+        class="card"
+        data-game={g.id}
+        style={`--ac:${g.color};--ac2:${g.color2};--ac-soft:${hexA(g.color, 0.12)};--ac-line:${hexA(g.color, 0.4)};--ac-glow:${hexA(g.color, 0.55)};--ac-ph:${hexA(g.color, 0.18)};--ac-ph2:${hexA(g.color, 0.1)}`}
+      >
+        <div class="cardtags">
+          {g.tags[lang].map((tag) => <span>{tag}</span>)}
+        </div>
+        <div class="thumb">
+          {g.image
+            ? <img src={g.image.src} alt={g.image.alt[lang]} width="640" height="360" loading="lazy" />
+            : <div class="ph" aria-hidden="true">{g.name.charAt(0)}</div>}
+        </div>
+        <div class="body">
+          <h2>{g.name}</h2>
+          <p>{g.text[lang]}</p>
+          {items.length > 0 && (
+            <div>
+              <p class="meta">{t.latest}</p>
+              <ul class="latest">
+                {items.map((i) => (
+                  <li>
+                    {i.pubDate && <time datetime={i.pubDate.toISOString().slice(0, 10)}>{fmt.format(i.pubDate)}</time>}
+                    <a href={i.link}>{i.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <a class="cta" href={g.url[lang]}>
+            {g.kind === 'game' ? t.visit : t.view}<span class="sr">: {g.name}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5V3Z" /></svg>
+          </a>
+        </div>
+      </article>
+    ))}
+  </div>
+  <script is:inline>
+    /* decorative synapse network in the background; still frame when the visitor prefers reduced motion */
+    (function () {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+      var c = document.getElementById('synapse'), x = c && c.getContext && c.getContext('2d');
+      if (!x) return;
+      var DPR = Math.min(window.devicePixelRatio || 1, 2), W, H, nodes = [], mx = -9999, my = -9999;
+      function resize() {
+        W = c.width = innerWidth * DPR; H = c.height = innerHeight * DPR;
+        var n = Math.min(46, Math.floor(innerWidth / 34)); nodes = [];
+        for (var i = 0; i < n; i++) nodes.push({ px: Math.random() * W, py: Math.random() * H,
+          vx: (Math.random() - .5) * .22 * DPR, vy: (Math.random() - .5) * .22 * DPR, r: (Math.random() * 1.6 + .6) * DPR });
+        if (reduce) frame();
+      }
+      addEventListener('resize', resize);
+      if (!reduce) {
+        addEventListener('mousemove', function (e) { mx = e.clientX * DPR; my = e.clientY * DPR; });
+        addEventListener('mouseout', function () { mx = -9999; my = -9999; });
+      }
+      function frame() {
+        x.clearRect(0, 0, W, H);
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          if (!reduce) {
+            n.px += n.vx; n.py += n.vy;
+            if (n.px < 0 || n.px > W) n.vx *= -1;
+            if (n.py < 0 || n.py > H) n.vy *= -1;
+          }
+          for (var j = i + 1; j < nodes.length; j++) {
+            var m = nodes[j], d = Math.hypot(n.px - m.px, n.py - m.py);
+            if (d < 150 * DPR) {
+              x.strokeStyle = 'rgba(125,184,255,' + (0.14 * (1 - d / (150 * DPR))) + ')';
+              x.lineWidth = 1; x.beginPath(); x.moveTo(n.px, n.py); x.lineTo(m.px, m.py); x.stroke();
+            }
+          }
+          var dc = Math.hypot(n.px - mx, n.py - my), near = dc < 200 * DPR ? 1 - dc / (200 * DPR) : 0;
+          x.fillStyle = 'rgba(125,184,255,' + (0.25 + near * 0.7) + ')';
+          x.beginPath(); x.arc(n.px, n.py, n.r + near * 1.4 * DPR, 0, 6.2832); x.fill();
+        }
+        if (!reduce) requestAnimationFrame(frame);
+      }
+      resize();
+      if (!reduce) requestAnimationFrame(frame);
+    })();
+  </script>
+</Base>
