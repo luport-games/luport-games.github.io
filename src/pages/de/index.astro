@@ -1,4 +1,16 @@
 ---
-import Home from '../../components/Home.astro';
+// The start page is one bilingual page now (language via the DE/EN switch, stored as luport-lang).
+// Old /de/ links land there with German selected.
 ---
-<Home lang="de" />
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Luport Games</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://games.luport.de/" />
+    <meta http-equiv="refresh" content="0; url=/" />
+    <script is:inline>try{localStorage.setItem('luport-lang','de');}catch(e){}location.replace('/');</script>
+  </head>
+  <body><p><a href="/">Luport Games</a></p></body>
+</html>

@@ -1,4 +1,83 @@
 ---
-import Home from '../components/Home.astro';
+// Start page: same shell as luport.de / ai. / studio. (public/css, public/js are byte-identical copies);
+// the cards come from /data/projects.js, generated from src/data/games.ts.
 ---
-<Home lang="en" />
+<!DOCTYPE html>
+<html lang="de" data-site="games">
+<head>
+<meta charset="utf-8">
+<script is:inline>document.documentElement.className+=' js';</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luport Games</title>
+<meta name="description" content="Luport Games: The Slow Giant, Curve Ball, Circuit Breaker - Overload, Block Shots and Bouncing Balls.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="cosmos"></div>
+<div class="nebula"></div>
+<div class="glow"></div>
+<canvas id="synapse"></canvas>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="https://luport.de/" target="_top" aria-label="Luport">
+        <span class="dot"></span> Luport
+      </a>
+      <div class="right">
+        <div class="langtoggle" role="group" aria-label="Language">
+          <button id="btn-de" aria-pressed="true" onclick="setLang('de')">DE</button>
+          <button id="btn-en" aria-pressed="false" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- breadcrumb: start page = area name only; open project = Back / area / project -->
+    <nav class="crumb" id="crumb" aria-label="Breadcrumb">
+      <button class="back" id="back" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true" style="width:13px;height:13px;fill:currentColor"><path d="M10 13 5 8l5-5v10Z"/></svg>
+        <span data-lang="de">Zurück</span><span data-lang="en">Back</span>
+      </button>
+      <a class="area" id="crumb-area" href="/">Luport Games</a>
+      <span class="sep s2">/</span>
+      <span class="here" id="crumb-here"></span>
+    </nav>
+
+    <!-- INDEX VIEW (cards) -->
+    <div class="indexview" id="indexview">
+      <div class="lede reveal">
+        <h1>
+          <span>Luport <span class="accent">Games</span></span>
+        </h1>
+        <p data-lang="de">Kleine Spiele, Schritt für Schritt gebaut. Tippe auf ein Spiel, um es direkt hier zu öffnen.</p>
+        <p data-lang="en">Small games, made one step at a time. Tap a game to open it right here.</p>
+      </div>
+
+      <div class="cards" id="cards"></div>
+    </div>
+
+    <!-- PAGE VIEWER -->
+    <div class="viewer" id="viewer">
+      <div class="framebox">
+        <iframe id="frame" title="Project" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© Luport · <a href="https://luport.de/impressum.html">Impressum</a> · <a href="https://luport.de/datenschutz.html"><span data-lang="de">Datenschutz</span><span data-lang="en">Privacy</span></a></p>
+  </div>
+</footer>
+
+<script is:inline src="data/projects.js"></script>
+<script is:inline src="js/app.js"></script>
+</body>
+</html>

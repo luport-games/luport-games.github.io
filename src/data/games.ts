@@ -7,8 +7,6 @@ export interface Game {
   text: Record<Lang, string>;
   /** site URL per language */
   url: Record<Lang, string>;
-  /** devlog RSS per language (overridable for tests via GAMES_FEED_OVERRIDES); none for the small projects */
-  feed?: Record<Lang, string>;
   /** 'game' = own game site with devlog, 'project' = small standalone project page */
   kind: 'game' | 'project';
   /** short card tags; the first one is drawn filled (e.g. WIP, then genre) */
@@ -22,9 +20,8 @@ export interface Game {
 }
 
 const HUB = 'https://games.luport.de';
-const site = (id: string): Pick<Game, 'url' | 'feed' | 'kind'> => ({
+const site = (id: string): Pick<Game, 'url' | 'kind'> => ({
   url: { en: `${HUB}/${id}/`, de: `${HUB}/${id}/de/` },
-  feed: { en: `${HUB}/${id}/devlog/rss.xml`, de: `${HUB}/${id}/de/devlog/rss.xml` },
   kind: 'game',
 });
 
@@ -112,8 +109,11 @@ const baseGames: Game[] = [
     url: { en: `${HUB}/bouncing-balls/`, de: `${HUB}/bouncing-balls/?lang=de` },
     kind: 'project',
     image: {
-      src: '/media/bouncing-balls.svg',
-      alt: { en: 'Bouncing Balls, a self-playing Python game', de: 'Bouncing Balls, ein selbstspielendes Python-Spiel' },
+      src: '/media/bouncing-balls.webp',
+      alt: {
+        en: 'Screenshot of Bouncing Balls: coloured balls bounce between grey hexagons',
+        de: 'Screenshot aus Bouncing Balls: bunte Bälle prallen zwischen grauen Sechsecken ab',
+      },
     },
     wip: false,
     tags: {
@@ -125,15 +125,6 @@ const baseGames: Game[] = [
   },
 ];
 
-function overrides(): Record<string, Partial<Record<Lang, string>>> {
-  try {
-    return JSON.parse(process.env.GAMES_FEED_OVERRIDES ?? '{}');
-  } catch {
-    return {};
-  }
-}
-
 export function getGames(): Game[] {
-  const o = overrides();
-  return baseGames.map((g) => (g.feed ? { ...g, feed: { ...g.feed, ...(o[g.id] ?? {}) } } : g));
+  return baseGames;
 }

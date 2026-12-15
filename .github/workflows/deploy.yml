@@ -18,7 +18,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      KIT_REF: v5   # luport-site-kit tag (public repo); the site uses file:../luport-site-kit
+      KIT_REF: v6   # luport-site-kit tag (public repo); the site uses file:../luport-site-kit
     defaults:
       run:
         working-directory: site

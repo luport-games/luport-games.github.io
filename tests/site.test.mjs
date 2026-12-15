@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { createServer } from 'node:http';
+import vm from 'node:vm';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,211 +25,122 @@ const htmlFiles = () => walk(join(root, 'dist')).filter((f) => f.endsWith('.html
 const text = (html) =>
   html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replace(/&(#38|amp);/g, '&');
 
-const FIXTURE_FEED = `<?xml version="1.0"?><rss version="2.0"><channel><title>Fixture</title>
-<item><title>Fixture post Größe &amp; more</title><link>https://games.luport.de/slow-giant/devlog/fixture-new/</link><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate></item>
-<item><title>Older fixture post</title><link>https://games.luport.de/slow-giant/devlog/fixture-old/</link><pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate></item>
-<item><title><![CDATA[CDATA fixture post]]></title><link>https://games.luport.de/slow-giant/devlog/fixture-cdata/</link><pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate></item>
-<item><title>Fourth fixture post</title><link>https://games.luport.de/slow-giant/devlog/fixture-4/</link><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate></item>
-</channel></rss>`;
-
-const EVIL_FEED = `<?xml version="1.0"?><rss version="2.0"><channel><title>Evil</title>
-<item><title>Script link post</title><link>javascript:alert(1)</link></item>
-<item><title>&lt;b&gt;x&lt;/b&gt;</title><link>https://games.luport.de/curveball/devlog/html-title/</link></item>
-</channel></rss>`;
-
-const card = (html, id) => {
-  const m = html.match(new RegExp(`<article[^>]*data-game="${id}"[\\s\\S]*?</article>`));
-  assert.ok(m, `card ${id}`);
-  return m[0];
-};
-
-let server;
-let feedBase;
-const UNREACHABLE = 'http://127.0.0.1:1/rss.xml';
+let projects;
 
 before(async () => {
-  server = createServer((req, res) => {
-    if (req.url === '/hang.xml') return; // never answers
-    if (req.url === '/broken.xml') {
-      res.writeHead(200, { 'content-type': 'application/xml' });
-      return res.end('<rss><channel><item><title>x');
-    }
-    if (req.url === '/evil.xml') {
-      res.writeHead(200, { 'content-type': 'application/rss+xml' });
-      return res.end(EVIL_FEED);
-    }
-    if (req.url === '/missing.xml') {
-      res.writeHead(404);
-      return res.end('nope');
-    }
-    res.writeHead(200, { 'content-type': 'application/rss+xml' });
-    res.end(FIXTURE_FEED);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  feedBase = `http://127.0.0.1:${server.address().port}`;
-
-  const overrides = {
-    'slow-giant': { en: `${feedBase}/good.xml`, de: `${feedBase}/good.xml` },
-    curveball: { en: UNREACHABLE, de: `${feedBase}/evil.xml` },
-    'circuit-breaker': { en: `${feedBase}/missing.xml`, de: `${feedBase}/broken.xml` },
-  };
   rmSync(join(root, '.astro'), { recursive: true, force: true });
-  await run(process.execPath, [astroBin, 'build'], {
-    cwd: root,
-    env: { ...process.env, GAMES_FEED_OVERRIDES: JSON.stringify(overrides) },
-  });
+  await run(process.execPath, [astroBin, 'build'], { cwd: root });
+  const ctx = {};
+  vm.runInNewContext(read('data/projects.js') + ';this.PROJECTS=PROJECTS;', ctx);
+  projects = JSON.parse(JSON.stringify(ctx.PROJECTS));
 });
 
-after(() => {
-  server?.closeAllConnections?.();
-  server?.close();
+const IDS = ['slow-giant', 'curveball', 'circuit-breaker', 'block-shots', 'bouncing-balls'];
+
+// ---------- shared shell (same as luport.de / ai. / studio.) ----------
+test('start page uses the shared Luport shell: games accent, brand "Luport", DE/EN switch, breadcrumb, viewer', () => {
+  const html = read('index.html');
+  assert.match(html, /<html lang="de" data-site="games"/);
+  assert.match(html, /<a class="brand" href="https:\/\/luport\.de\/" target="_top"[^>]*>\s*<span class="dot"><\/span> Luport\s*<\/a>/);
+  assert.ok(!/Luport Games<\/a>\s*<div class="right"/.test(html));
+  assert.ok(html.includes("onclick=\"setLang('de')\"") && html.includes("onclick=\"setLang('en')\""));
+  assert.match(html, /<nav class="crumb" id="crumb"/);
+  assert.match(html, /id="crumb-area" href="\/">Luport Games<\/a>/);
+  assert.match(html, /<iframe id="frame"/);
+  assert.match(html, /<canvas id="synapse"/);
+  assert.ok(html.includes('href="https://luport.de/impressum.html"') && html.includes('href="https://luport.de/datenschutz.html"'));
 });
 
-// ---------- fetchLatest ----------
-test('fetchLatest parses items, limits to n, decodes entities and CDATA', async () => {
-  const { fetchLatest } = await import('../src/lib/feeds.ts');
-  const items = await fetchLatest(`${feedBase}/good.xml`, 3);
-  assert.equal(items.length, 3);
-  assert.equal(items[0].title, 'Fixture post Größe & more');
-  assert.equal(items[0].link, 'https://games.luport.de/slow-giant/devlog/fixture-new/');
-  assert.ok(items[0].pubDate instanceof Date || typeof items[0].pubDate === 'string');
-  assert.equal(items[2].title, 'CDATA fixture post');
+test('shared css and js are served from public/ (byte copies of the shell used on all four start pages)', () => {
+  for (const f of ['css/style.css', 'js/app.js']) assert.ok(exists(f), f);
+  assert.match(read('css/style.css'), /html\[data-site="games"\]\{--neon:#29adff;--neon-2:#83e8ff/);
+  assert.ok(read('js/app.js').includes("localStorage.setItem('luport-lang'"));
+  assert.ok(read('js/app.js').includes("location.hash"));
 });
 
-test('fetchLatest returns [] on unreachable, 404, broken xml and timeout; never throws', async () => {
-  const { fetchLatest } = await import('../src/lib/feeds.ts');
-  assert.deepEqual(await fetchLatest(UNREACHABLE, 3), []);
-  assert.deepEqual(await fetchLatest(`${feedBase}/missing.xml`, 3), []);
-  assert.deepEqual(await fetchLatest(`${feedBase}/broken.xml`, 3), []);
-  assert.deepEqual(await fetchLatest('not a url', 3), []);
-  const t0 = Date.now();
-  assert.deepEqual(await fetchLatest(`${feedBase}/hang.xml`, 3, 300), []);
-  assert.ok(Date.now() - t0 < 3000);
+// ---------- cards ----------
+test('cards: Slow Giant, Curve Ball, Circuit Breaker - Overload, Block Shots, Bouncing Balls, in this order', () => {
+  assert.deepEqual(projects.map((p) => p.id), IDS);
+  assert.deepEqual(projects.map((p) => p.name), ['The Slow Giant', 'Curve Ball', 'Circuit Breaker - Overload', 'Block Shots', 'Bouncing Balls']);
 });
 
-// ---------- pages ----------
-test('fetchLatest drops non-http(s) links and keeps HTML in titles as plain text', async () => {
-  const { fetchLatest } = await import('../src/lib/feeds.ts');
-  const items = await fetchLatest(`${feedBase}/evil.xml`, 5);
-  assert.equal(items.length, 1);
-  assert.equal(items[0].title, '<b>x</b>');
-  assert.ok(!items.some((i) => i.link.startsWith('javascript:')));
+test('every card opens its page in the frame: same-origin path per language', () => {
+  const f = Object.fromEntries(projects.map((p) => [p.id, p.file]));
+  for (const g of ['slow-giant', 'curveball', 'circuit-breaker']) {
+    assert.deepEqual({ ...f[g] }, { en: `/${g}/`, de: `/${g}/de/` });
+  }
+  for (const g of ['block-shots', 'bouncing-balls']) assert.deepEqual({ ...f[g] }, { en: `/${g}/`, de: `/${g}/?lang=de` });
 });
 
-test('hostile feed content: no javascript: link, HTML title rendered escaped', () => {
+test('short texts: Slow Giant core sentence, Curve Ball, Circuit Breaker WIP (unchanged)', () => {
+  const t = Object.fromEntries(projects.map((p) => [p.id, p.desc]));
+  assert.equal(t['slow-giant'].en, 'A wordless puzzle adventure about befriending a dying giant who carries the last city of the world on its back.');
+  assert.equal(t['slow-giant'].de, 'Ein wortloses Rätsel-Abenteuer über die Freundschaft zu einem sterbenden Riesen, auf dessen Rücken die letzte Stadt der Welt lebt.');
+  assert.equal(t.curveball.en, '3D paddle game in a tunnel. Bend the ball, read the rebound.');
+  assert.equal(t.curveball.de, '3D-Paddle-Spiel im Tunnel. Biege den Ball, lies den Rückprall.');
+  assert.equal(t['circuit-breaker'].en, 'Early prototype. Work in progress.');
+  assert.equal(t['circuit-breaker'].de, 'Früher Prototyp. In Arbeit.');
+  assert.ok(t['block-shots'].en.startsWith('A PICO-8 block breaker: aim, fire a volley of balls and break numbered blocks before they reach the deadline.'));
+  assert.ok(t['block-shots'].de.startsWith('Ein PICO-8 Block-Breaker: zielen, eine Salve Bälle abfeuern und nummerierte Blöcke brechen, bevor sie die Deadline erreichen.'));
+  assert.ok(t['bouncing-balls'].en.startsWith('A self-playing Python game whose code is 100% AI-generated'));
+});
+
+test('tags: WIP games carry WIP first; Block Shots tags as before', () => {
+  const tags = (id) => projects.find((p) => p.id === id).tags.map((t) => t.en);
+  assert.deepEqual(tags('slow-giant'), ['WIP', 'Puzzle', 'Adventure']);
+  assert.deepEqual(tags('circuit-breaker'), ['WIP', 'Roguelite', 'Shooter']);
+  assert.deepEqual(tags('block-shots'), ['PICO-8', 'Block Breaker', 'Endless', 'Highscore']);
+});
+
+test('images: Circuit Breaker none (letter placeholder), others local with alt text in both languages; Bouncing Balls uses its real screenshot', () => {
+  for (const p of projects) {
+    if (p.id === 'circuit-breaker') {
+      assert.equal(p.thumb, undefined);
+      continue;
+    }
+    assert.ok(p.thumb.startsWith('/media/') && exists(p.thumb.slice(1)), p.id);
+    assert.ok(p.alt.en.length > 5 && p.alt.de.length > 5, p.id);
+    assert.ok(!/circuit|design-catalog/i.test(p.thumb));
+  }
+  assert.equal(projects.find((p) => p.id === 'bouncing-balls').thumb, '/media/bouncing-balls.webp');
+  assert.ok(!exists('media/bouncing-balls.svg'));
+});
+
+test('no devlog/feed logic on the start page and no build-time fetches', () => {
+  assert.ok(!/devlog|rss/i.test(read('index.html') + read('data/projects.js')));
+});
+
+test('/de/ lands on the start page with German selected', () => {
   const html = read('de/index.html');
-  assert.ok(!/javascript:/i.test(html));
-  assert.ok(!/Script link post/.test(html));
-  assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;'), 'title is escaped');
-  assert.ok(!html.includes('<b>x</b>'), 'no raw HTML from the feed');
+  assert.ok(html.includes("localStorage.setItem('luport-lang','de')") && html.includes("location.replace('/')"));
+  assert.match(html, /<meta name="robots" content="noindex"/);
 });
 
-test('home links all five card targets in EN and DE', () => {
-  for (const f of ['index.html', 'de/index.html']) {
-    const html = read(f);
-    const de = f.startsWith('de');
-    for (const g of ['slow-giant', 'curveball', 'circuit-breaker']) {
-      assert.ok(html.includes(`href="https://games.luport.de/${g}/${de ? 'de/' : ''}"`), `${f}: ${g}`);
-    }
-    for (const g of ['block-shots', 'bouncing-balls']) {
-      assert.ok(html.includes(`href="https://games.luport.de/${g}/${de ? '?lang=de' : ''}"`), `${f}: ${g}`);
-    }
-    assert.equal((html.match(/<article\b[^>]*data-game=/g) ?? []).length, 5, `${f}: five cards`);
-  }
-});
-
-test('card order: Slow Giant, Curve Ball, Circuit Breaker, Block Shots, Bouncing Balls', () => {
-  const ids = [...read('index.html').matchAll(/data-game="([a-z-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ['slow-giant', 'curveball', 'circuit-breaker', 'block-shots', 'bouncing-balls']);
-});
-
-test('brand links to luport.de; decorative layers are aria-hidden', () => {
-  for (const f of ['index.html', 'de/index.html']) {
-    const html = read(f);
-    assert.ok(html.includes('href="https://luport.de/"'), f);
-    assert.match(html, /<div class="bg" aria-hidden="true"/);
-    assert.match(html, /<canvas id="synapse" aria-hidden="true"/);
-  }
-});
-
-test('overview does not host the project pages; thumbs are local SVG files', () => {
+test('overview does not host the project pages', () => {
   assert.ok(!exists('projekte'));
-  assert.ok(exists('media/block-shots.svg'));
-  assert.ok(exists('media/bouncing-balls.svg'));
+  assert.ok(!exists('slow-giant'));
 });
 
-test('no external sources in src=, <link href> or CSS url() on any built page', () => {
+test('no external sources in src=, <link href> or CSS url() on any built page or asset', () => {
   const ext = /^(https?:)?\/\//i;
   for (const h of htmlFiles()) {
     const html = readFileSync(h, 'utf8');
-    for (const m of html.matchAll(/\bsrc="([^"]*)"/g)) {
-      assert.ok(!ext.test(m[1]) || m[1].startsWith('https://games.luport.de/'), `${h}: src ${m[1]}`);
-    }
+    for (const m of html.matchAll(/\bsrc="([^"]*)"/g)) assert.ok(!ext.test(m[1]), `${h}: src ${m[1]}`);
     for (const m of html.matchAll(/<link\b[^>]*\bhref="([^"]*)"/g)) {
       assert.ok(!ext.test(m[1]) || m[1].startsWith('https://games.luport.de/'), `${h}: link ${m[1]}`);
     }
-    for (const m of html.matchAll(/url\(\s*['"]?([^'")]*)/g)) {
-      assert.ok(!ext.test(m[1]) || m[1].startsWith('https://games.luport.de/'), `${h}: url() ${m[1]}`);
-    }
+    for (const m of html.matchAll(/url\(\s*['"]?([^'")]*)/g)) assert.ok(!ext.test(m[1]), `${h}: url() ${m[1]}`);
     assert.ok(!/@import/.test(html), h);
   }
+  assert.ok(!/@import|url\(\s*['"]?https?:/.test(read('css/style.css')));
+  assert.ok(!/https?:\/\/(?!games\.luport\.de|luport\.de)/.test(read('js/app.js').replace(/http:\/\/www\.w3\.org\/\d+\/svg/g, '')));
 });
 
-test('short texts: Slow Giant core sentence, Curve Ball, Circuit Breaker WIP', () => {
-  const en = read('index.html');
-  const de = read('de/index.html');
-  assert.ok(en.includes('A wordless puzzle adventure about befriending a dying giant who carries the last city of the world on its back.'));
-  assert.ok(de.includes('Ein wortloses Rätsel-Abenteuer über die Freundschaft zu einem sterbenden Riesen, auf dessen Rücken die letzte Stadt der Welt lebt.'));
-  assert.ok(en.includes('3D paddle game in a tunnel. Bend the ball, read the rebound.'));
-  assert.ok(de.includes('3D-Paddle-Spiel im Tunnel. Biege den Ball, lies den Rückprall.'));
-  assert.ok(en.includes('Early prototype. Work in progress.'));
-  assert.ok(de.includes('Früher Prototyp. In Arbeit.'));
-  assert.match(text(en), /Work in progress/);
-  assert.match(text(de), /In Arbeit/);
-});
-
-test('feed items appear for the reachable game, only the link for the others', () => {
-  const en = text(read('index.html'));
-  assert.match(en, /Fixture post Größe & more/);
-  assert.ok(read('index.html').includes('href="https://games.luport.de/slow-giant/devlog/fixture-new/"'));
-  assert.match(en, /CDATA fixture post/);
-  assert.ok(!/Fourth fixture post/.test(en), 'only the latest 3');
-  const html = read('index.html');
-  // exactly one game section carries a list of posts
-  assert.equal((html.match(/class="latest"/g) ?? []).length, 1);
-  assert.ok(html.includes('href="https://games.luport.de/curveball/"'));
-  assert.ok(html.includes('href="https://games.luport.de/circuit-breaker/"'));
-});
-
-test('images: Circuit Breaker none (letter placeholder), others with alt text', () => {
-  for (const f of ['index.html', 'de/index.html']) {
-    const html = read(f);
-    const imgs = html.match(/<img\b[^>]*>/g) ?? [];
-    assert.equal(imgs.length, 4);
-    for (const i of imgs) assert.match(i, /alt="[^"]{5,}"/);
-    assert.ok(!imgs.some((i) => /circuit/i.test(i)));
-    assert.ok(!/<img\b/.test(card(html, 'circuit-breaker')));
-    assert.ok(html.includes('src="/media/block-shots.svg"'));
-    assert.ok(html.includes('src="/media/bouncing-balls.svg"'));
-  }
-});
-
-test('Block Shots and Bouncing Balls cards carry their texts and tags', () => {
-  const en = read('index.html');
-  const de = read('de/index.html');
-  assert.ok(en.includes('A PICO-8 block breaker: aim, fire a volley of balls and break numbered blocks before they reach the deadline.'));
-  assert.ok(de.includes('Ein PICO-8 Block-Breaker: zielen, eine Salve Bälle abfeuern und nummerierte Blöcke brechen, bevor sie die Deadline erreichen.'));
-  assert.ok(en.includes('A self-playing Python game whose code is 100% AI-generated'));
-  assert.match(text(card(en, 'block-shots')), /PICO-8 Block Breaker Endless Highscore/);
-});
-
-test('every card has a clear call-to-action link; devlog links are not nested in it', () => {
-  for (const f of ['index.html', 'de/index.html']) {
-    const html = read(f);
-    for (const m of html.matchAll(/<article[^>]*data-game="[a-z-]+"[\s\S]*?<\/article>/g)) {
-      assert.equal((m[0].match(/class="cta"/g) ?? []).length, 1);
-      assert.ok(!/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*<a\b/.test(m[0]), 'no nested links');
-    }
+test('no tracking: only local scripts', () => {
+  for (const h of htmlFiles()) {
+    const html = readFileSync(h, 'utf8');
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]*)"/gi)) assert.ok(!/^(https?:)?\/\//.test(m[1]), `${h}: ${m[1]}`);
+    assert.ok(!/fonts\.(googleapis|gstatic)|cdn\./i.test(html), h);
   }
 });
 
@@ -257,36 +168,8 @@ test('privacy mentions GitHub Pages (EN and DE)', () => {
   assert.match(read('de/datenschutz/index.html'), /GitHub Pages/);
 });
 
-test('language switch maps legal pages to their counterpart', () => {
-  assert.ok(read('impressum/index.html').includes('href="/de/impressum/"'));
-  assert.ok(read('de/impressum/index.html').includes('href="/impressum/"'));
-  assert.ok(read('privacy/index.html').includes('href="/de/datenschutz/"'));
-  assert.ok(read('de/datenschutz/index.html').includes('href="/privacy/"'));
-  assert.ok(read('index.html').includes('href="/de/"'));
-  assert.ok(read('de/index.html').includes('href="/"'));
-});
-
-test('footer links the legal pages absolutely', () => {
-  const en = read('index.html');
-  const de = read('de/index.html');
-  assert.ok(en.includes('href="https://games.luport.de/impressum/"'));
-  assert.ok(en.includes('href="https://games.luport.de/privacy/"'));
-  assert.ok(de.includes('href="https://games.luport.de/de/impressum/"'));
-  assert.ok(de.includes('href="https://games.luport.de/de/datenschutz/"'));
-});
-
 test('no newsletter form (action null)', () => {
   for (const h of htmlFiles()) assert.ok(!/<form\b/i.test(readFileSync(h, 'utf8')), h);
-});
-
-test('no tracking, no external scripts or fonts; only the small inline background script', () => {
-  for (const h of htmlFiles()) {
-    const html = readFileSync(h, 'utf8');
-    assert.ok(!/<script\b[^>]*\bsrc=/i.test(html), `external script in ${h}`);
-    assert.ok((html.match(/<script\b/gi) ?? []).length <= 1, `scripts in ${h}`);
-    assert.ok(!/<script\b/i.test(html) || /prefers-reduced-motion/.test(html), `script must respect reduced motion in ${h}`);
-    assert.ok(!/fonts\.(googleapis|gstatic)|cdn\./i.test(html), h);
-  }
 });
 
 test('deploy gate: no imprint placeholders when CI is set (blocks the deploy workflow)', (t) => {
