@@ -92,16 +92,13 @@ test('tags: WIP games carry WIP first; Block Shots tags as before', () => {
   assert.deepEqual(tags('block-shots'), ['PICO-8', 'Block Breaker', 'Endless', 'Highscore']);
 });
 
-test('images: Circuit Breaker none (letter placeholder), others local with alt text in both languages; Bouncing Balls uses its real screenshot', () => {
+test('images: all local with alt text in both languages; Circuit Breaker uses the approved build still; Bouncing Balls uses its real screenshot', () => {
   for (const p of projects) {
-    if (p.id === 'circuit-breaker') {
-      assert.equal(p.thumb, undefined);
-      continue;
-    }
     assert.ok(p.thumb.startsWith('/media/') && exists(p.thumb.slice(1)), p.id);
     assert.ok(p.alt.en.length > 5 && p.alt.de.length > 5, p.id);
-    assert.ok(!/circuit|design-catalog/i.test(p.thumb));
+    assert.ok(!/design-catalog/i.test(p.thumb));
   }
+  assert.equal(projects.find((p) => p.id === 'circuit-breaker').thumb, '/media/circuit-breaker.webp');
   assert.equal(projects.find((p) => p.id === 'bouncing-balls').thumb, '/media/bouncing-balls.webp');
   assert.ok(!exists('media/bouncing-balls.svg'));
 });

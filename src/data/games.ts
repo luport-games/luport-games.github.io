@@ -67,11 +67,18 @@ const baseGames: Game[] = [
     color2: '#ff8fdc',
   },
   {
-    // R4: no approved sentence yet, no image.
+    // Card text stays WIP; image = approved still from the current build (same as on the game site).
     id: 'circuit-breaker',
     name: 'Circuit Breaker – Overload',
     text: { en: 'Early prototype. Work in progress.', de: 'Früher Prototyp. In Arbeit.' },
     ...site('circuit-breaker'),
+    image: {
+      src: '/media/circuit-breaker.webp',
+      alt: {
+        en: 'Capture from the current build: top-down view of a neon arena; the player drone fires an orange beam at an enemy drone.',
+        de: 'Aufnahme aus dem aktuellen Build: Draufsicht auf eine Neon-Arena; die Drohne des Spielers feuert einen orangen Strahl auf eine Gegnerdrohne.',
+      },
+    },
     wip: true,
     tags: { en: ['WIP', 'Roguelite', 'Shooter'], de: ['WIP', 'Roguelite', 'Shooter'] },
     color: '#19e6ff',
