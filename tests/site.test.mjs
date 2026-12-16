@@ -35,7 +35,7 @@ before(async () => {
   projects = JSON.parse(JSON.stringify(ctx.PROJECTS));
 });
 
-const IDS = ['slow-giant', 'curveball', 'circuit-breaker', 'block-shots', 'bouncing-balls'];
+const IDS = ['slow-giant', 'curveball', 'circuit-breaker', 'tiefer', 'block-shots', 'bouncing-balls'];
 
 // ---------- shared shell (same as luport.de / ai. / studio.) ----------
 test('start page uses the shared Luport shell: games accent, brand "Luport", DE/EN switch, breadcrumb, viewer', () => {
@@ -59,9 +59,9 @@ test('shared css and js are served from public/ (byte copies of the shell used o
 });
 
 // ---------- cards ----------
-test('cards: Slow Giant, Curve Ball, Circuit Breaker – Overload, Block Shots, Bouncing Balls, in this order', () => {
+test('cards: Slow Giant, Curve Ball, Circuit Breaker – Overload, Tiefer, Block Shots, Bouncing Balls, in this order', () => {
   assert.deepEqual(projects.map((p) => p.id), IDS);
-  assert.deepEqual(projects.map((p) => p.name), ['The Slow Giant', 'Curve Ball', 'Circuit Breaker – Overload', 'Block Shots', 'Bouncing Balls']);
+  assert.deepEqual(projects.map((p) => p.name), ['The Slow Giant', 'Curve Ball', 'Circuit Breaker – Overload', 'Tiefer', 'Block Shots', 'Bouncing Balls']);
 });
 
 test('every card opens its page in the frame: same-origin path per language', () => {
@@ -69,7 +69,7 @@ test('every card opens its page in the frame: same-origin path per language', ()
   for (const g of ['slow-giant', 'curveball', 'circuit-breaker']) {
     assert.deepEqual({ ...f[g] }, { en: `/${g}/`, de: `/${g}/de/` });
   }
-  for (const g of ['block-shots', 'bouncing-balls']) assert.deepEqual({ ...f[g] }, { en: `/${g}/`, de: `/${g}/?lang=de` });
+  for (const g of ['tiefer', 'block-shots', 'bouncing-balls']) assert.deepEqual({ ...f[g] }, { en: `/${g}/`, de: `/${g}/?lang=de` });
 });
 
 test('short texts: Slow Giant core sentence, Curve Ball, Circuit Breaker WIP (unchanged)', () => {

@@ -85,6 +85,31 @@ const baseGames: Game[] = [
     color2: '#8af3ff',
   },
   {
+    // Browser game, playable on its own static project site (repo luport-games/tiefer).
+    id: 'tiefer',
+    name: 'Tiefer',
+    text: {
+      en: 'A small fish, a very deep sea: dive through five ocean zones and dodge jellyfish, sharks, mines and submarines. Playable right in the browser.',
+      de: 'Ein kleiner Fisch, ein sehr tiefes Meer: tauch durch fünf Meereszonen und weich Quallen, Haien, Minen und U-Booten aus. Direkt im Browser spielbar.',
+    },
+    url: { en: `${HUB}/tiefer/`, de: `${HUB}/tiefer/?lang=de` },
+    kind: 'project',
+    image: {
+      src: '/media/tiefer.webp',
+      alt: {
+        en: 'Start menu of Tiefer: the title above the sea, three fish to choose from and the dive button',
+        de: 'Startmenü von Tiefer: der Titel über dem Meer, drei Fische zur Wahl und der Abtauchen-Knopf',
+      },
+    },
+    wip: false,
+    tags: {
+      en: ['Browser', 'Endless', 'Dodge', 'Touch'],
+      de: ['Browser', 'Endless', 'Ausweichen', 'Touch'],
+    },
+    color: '#ffc24a',
+    color2: '#7cf9d6',
+  },
+  {
     // Texts, tags and colours from the former luport.de project list. Static project site in its own repo.
     id: 'block-shots',
     name: 'Block Shots',
