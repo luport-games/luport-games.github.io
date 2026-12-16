@@ -196,3 +196,19 @@ test('404 page is noindex without canonical; CNAME', () => {
 test('media files are small (<= 400 KB)', () => {
   for (const f of walk(join(root, 'public/media'))) assert.ok(statSync(f).size <= 400 * 1024, f);
 });
+
+test('card colours: every game has its own accent colour (no two cards alike)', () => {
+  const hue = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (!d) return 0;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const cols = projects.map((p) => [p.id, p.accent]);
+  for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
+    const d = Math.abs(hue(cols[i][1]) - hue(cols[j][1]));
+    assert.ok(Math.min(d, 360 - d) >= 15, // 15° hue: cyan vs. blue still reads as two colours, two oranges (7°) do not
+      `${cols[i][0]} ${cols[i][1]} and ${cols[j][0]} ${cols[j][1]} look alike`);
+  }
+});

@@ -106,8 +106,8 @@ const baseGames: Game[] = [
       en: ['Browser', 'Endless', 'Dodge', 'Touch'],
       de: ['Browser', 'Endless', 'Ausweichen', 'Touch'],
     },
-    color: '#ffc24a',
-    color2: '#7cf9d6',
+    color: '#3fe0a0',
+    color2: '#9ff5cf',
   },
   {
     // Texts, tags and colours from the former luport.de project list. Static project site in its own repo.
