@@ -13,6 +13,6 @@
   "dependencies": {
     "astro": "^5.0.0",
     "@astrojs/rss": "^4.0.0",
-    "@luport/site-kit": "file:../luport-site-kit"
+    "@luport/site-kit": "file:../web-site-kit"
   }
 }

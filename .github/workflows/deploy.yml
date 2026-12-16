@@ -18,7 +18,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      KIT_REF: v6   # luport-site-kit tag (public repo); the site uses file:../luport-site-kit
+      KIT_REF: v6   # luport-site-kit tag (public repo); the site uses file:../web-site-kit
     defaults:
       run:
         working-directory: site
@@ -32,16 +32,16 @@ jobs:
           persist-credentials: false
           repository: luport-games/luport-site-kit
           ref: ${{ env.KIT_REF }}
-          path: luport-site-kit
+          path: web-site-kit
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: |
             site/package-lock.json
-            luport-site-kit/package-lock.json
+            web-site-kit/package-lock.json
       - run: npm ci
-        working-directory: luport-site-kit
+        working-directory: web-site-kit
       - run: npm ci
       - run: npm test
       - run: npm run build

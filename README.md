@@ -3,7 +3,7 @@
 Astro-Seite für `https://games.luport.de/` (EN unter `/`, DE unter `/de/`), gebaut auf `@luport/site-kit`. Holt beim Bauen die neuesten Devlog-Einträge der Spiele-Seiten (schlägt ein Feed fehl, erscheint nur der Link).
 
 - `npm install && npm test` baut die Seite gegen lokale Fixture-Feeds (kein Netzwerk nötig) und prüft das HTML.
-- CI-Deploy (`.github/workflows/deploy.yml`): Push auf `main` testet, baut und veröffentlicht auf GitHub Pages. Voraussetzung: keine. Der Workflow checkt dieses Repo nach `site/` und `luport-games/luport-site-kit` (Tag in `KIT_REF`, aktuell `v5`) nach `luport-site-kit/` aus, sodass `file:../luport-site-kit` auch im CI gilt (npm 12 lädt keine git-Abhängigkeiten). Neue Kit-Version: Tag im Kit setzen und `KIT_REF` anpassen. Zusätzlich täglicher Neubau um 05:00 UTC (`schedule`), damit neue Beiträge erscheinen.
+- CI-Deploy (`.github/workflows/deploy.yml`): Push auf `main` testet, baut und veröffentlicht auf GitHub Pages. Voraussetzung: keine. Der Workflow checkt dieses Repo nach `site/` und `luport-games/luport-site-kit` (Tag in `KIT_REF`, aktuell `v5`) nach `web-site-kit/` aus, sodass `file:../web-site-kit` auch im CI gilt (npm 12 lädt keine git-Abhängigkeiten). Neue Kit-Version: Tag im Kit setzen und `KIT_REF` anpassen. Zusätzlich täglicher Neubau um 05:00 UTC (`schedule`), damit neue Beiträge erscheinen.
 
 ## Deploy gate (imprint placeholders)
 
