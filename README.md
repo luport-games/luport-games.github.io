@@ -11,6 +11,6 @@ Astro-Seite für `https://games.luport.de/` (EN unter `/`, DE unter `/de/`), geb
 
 ## Rechte / Rights
 
-© Fabrizio La Verde / Luport. Alle Rechte vorbehalten. Der Code und die Inhalte dieses Repos sind öffentlich einsehbar, aber nicht frei lizenziert.
+© Luport. Alle Rechte vorbehalten. Der Code und die Inhalte dieses Repos sind öffentlich einsehbar, aber nicht frei lizenziert.
 
-© Fabrizio La Verde / Luport. All rights reserved. The code and content of this repository are publicly viewable but not freely licensed.
+© Luport. All rights reserved. The code and content of this repository are publicly viewable but not freely licensed.
